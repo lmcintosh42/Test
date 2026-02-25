@@ -1,0 +1,183 @@
+// Declarations: 
+	HoursWorked <= 8
+	EmployeeID = 9 digits
+	AdministratorID = 5 digits
+	pending batch = calculated payroll + secure data storage 
+
+// Security to Stop Wrong Hour Entry:
+	IF HoursWorked < 0 OR HoursWorked > (MaxHoursPerDay * 7) THEN
+	DISPLAY “Error, Invalid Hours Entry”
+	ENDIF
+
+// Main Authorization Logic:
+	FUNCTION InitiatePayrollApproval(EmployeeID, AdmistratorID):
+	IF NOT IsAuthenticated(AdministratorID):
+	DISPLAY ERROR("Unauthorized: Session invalid")
+	ENDIF
+
+// Authorization Check: 
+	ENTER AdministratorID
+	IF NOT UserHasPermission
+	LOG SECURITY EVENT("Unauthorized attempt to run payroll", AdministratorID)
+	DISPLAY ERROR("Access Denied" )
+	ENDIF
+
+///Process Payroll (Generate pending data):
+	PendingBatch = CalculatePayroll(EmployeeID)
+	StorePendingPayroll(pendingBatch)
+	LOG AUDIT("Payroll calculation run", AdministratorID, EmployeeID)
+
+///Require Separate Authorization for Release of Payroll (Segregation of Duties):
+	NotifyAdministrator(pendingBatch)
+    DISPLAY "Payroll Pending Approval"
+
+///Approve and Release Funds(payrollRunID, AdministratorID):
+	Strict Permission Check
+    IF NOT UserHasPermission(AdministratorID)
+        LOG SECURITY EVENT("Unauthorized attempt to release funds", AdministratorID)
+        RETURN ERROR("Access Denied: Cannot release funds" )
+
+///Final Release:
+	TransferFunds(ID)
+	UpdatePayrollStatus(payrollRunID, "PAID")
+	LOG AUDIT("Payroll funds released", AdministratorID, payrollRunID)
+	DISPLAY “PAID”
+
+///Send payroll to secure storage 
+
+
+
+
+
+
+
+Module: Payroll Calculation
+BEGIN
+
+    FOR each employee
+
+        // --- INPUTS ---
+        READ id
+        READ name
+        READ dependents
+        READ rate
+        READ hoursWorked
+
+        // --- HOURS CALCULATION ---
+        regularHours ← MIN(hoursWorked, 40)
+        overtimeHours ← MAX(hoursWorked - 40, 0)
+
+        // --- PAY CALCULATION ---
+        regularPay ← regularHours * rate
+        overtimePay ← overtimeHours * rate
+        grossPay ← regularPay + overtimePay
+
+        // --- TAXES ---
+        stateTax ← grossPay * 0.056
+        federalTax ← grossPay * 0.079
+        totalTax ← stateTax + federalTax
+
+        // --- POST‑TAX PAY ---
+        postTaxAmount ← grossPay - totalTax
+
+        // --- ROUND VALUES FOR DISPLAY ---
+        regularPay ← ROUND(regularPay, 2)
+        overtimePay ← ROUND(overtimePay, 2)
+        grossPay ← ROUND(grossPay, 2)
+        stateTax ← ROUND(stateTax, 2)
+        federalTax ← ROUND(federalTax, 2)
+        totalTax ← ROUND(totalTax, 2)
+        postTaxAmount ← ROUND(postTaxAmount, 2)
+
+        // --- OUTPUT ---
+        DISPLAY id, name
+        DISPLAY regularHours, overtimeHours
+        DISPLAY regularPay, overtimePay, grossPay
+        DISPLAY stateTax, federalTax, totalTax
+        DISPLAY postTaxAmount
+
+    END FOR
+
+END
+
+Module: User Interface Development
+BEGIN
+
+    DISPLAY "Payroll Processing System"
+    DISPLAY "-------------------------"
+
+    // Loop through all employees
+    FOR each employee
+
+        DISPLAY "Enter Employee ID:"
+        READ id
+
+        DISPLAY "Enter Employee Name:"
+        READ name
+
+        DISPLAY "Enter Number of Dependents:"
+        READ dependents
+
+        DISPLAY "Enter Hourly Rate:"
+        READ rate
+
+        DISPLAY "Enter Hours Worked:"
+        READ hoursWorked
+
+        // --- CALL PAYROLL MODULE ---
+        CALL calculatePayroll(rate, hoursWorked,
+                              regularHours, overtimeHours,
+                              regularPay, overtimePay,
+                              grossPay, stateTax, federalTax,
+                              totalTax, postTaxAmount)
+
+        // --- DISPLAY RESULTS ---
+        DISPLAY "----- Payroll Summary -----"
+        DISPLAY "Employee ID: ", id
+        DISPLAY "Name: ", name
+        DISPLAY "Regular Hours: ", regularHours
+        DISPLAY "Overtime Hours: ", overtimeHours
+        DISPLAY "Regular Pay: $", regularPay
+        DISPLAY "Overtime Pay: $", overtimePay
+        DISPLAY "Gross Pay: $", grossPay
+        DISPLAY "State Tax: $", stateTax
+        DISPLAY "Federal Tax: $", federalTax
+        DISPLAY "Total Tax: $", totalTax
+        DISPLAY "Post‑Tax Pay: $", postTaxAmount
+        DISPLAY "---------------------------"
+
+    END FOR
+
+END
+
+Module: UI Payroll Calculation
+MODULE calculatePayroll(rate, hoursWorked,
+                        regularHours, overtimeHours,
+                        regularPay, overtimePay,
+                        grossPay, stateTax, federalTax,
+                        totalTax, postTaxAmount)
+
+    regularHours ← MIN(hoursWorked, 40)
+    overtimeHours ← MAX(hoursWorked - 40, 0)
+
+    regularPay ← regularHours * rate
+    overtimePay ← overtimeHours * rate
+    grossPay ← regularPay + overtimePay
+
+    stateTax ← grossPay * 0.056
+    federalTax ← grossPay * 0.079
+    totalTax ← stateTax + federalTax
+
+    postTaxAmount ← grossPay - totalTax
+
+    // Round for display
+    regularPay ← ROUND(regularPay, 2)
+    overtimePay ← ROUND(overtimePay, 2)
+    grossPay ← ROUND(grossPay, 2)
+    stateTax ← ROUND(stateTax, 2)
+    federalTax ← ROUND(federalTax, 2)
+    totalTax ← ROUND(totalTax, 2)
+    postTaxAmount ← ROUND(postTaxAmount, 2)
+
+END MODULE
+
